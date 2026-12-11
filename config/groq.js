@@ -1,11 +1,5 @@
 const Groq = require('groq-sdk');
 
-console.log('🔍 Groq keys check:', {
-  key1: process.env.GROQ_API_KEY?.substring(0, 10),
-  key2: process.env.GROQ_API_KEY_2?.substring(0, 10),
-  key3: process.env.GROQ_API_KEY_3?.substring(0, 10),
-});
-
 const API_KEYS = [
   process.env.GROQ_API_KEY,
   process.env.GROQ_API_KEY_2,
@@ -39,19 +33,19 @@ const isQuotaError = (err) =>
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
-
-
 const runWithFallback = async (fn) => {
   console.log(`📋 Groq keys available: ${API_KEYS.length}`);
-  console.log(`📋 Keys loaded: ${API_KEYS.map((k, i) => `key${i+1}: ${k?.substring(0,10)}...`).join(', ')}`);
-  
+
   for (let modelIdx = 0; modelIdx < MODEL_CHAIN.length; modelIdx++) {
     const modelName = MODEL_CHAIN[modelIdx];
+
     for (let keyAttempt = 0; keyAttempt < API_KEYS.length; keyAttempt++) {
       try {
         const groq = getGroq();
         console.log(`🤖 Trying model: ${modelName} | Key slot: ${currentKeyIndex + 1}`);
+
         const result = await fn(groq, modelName);
+
         console.log(`✅ Success — ${modelName}`);
         return result;
       } catch (err) {
@@ -64,12 +58,16 @@ const runWithFallback = async (fn) => {
         }
       }
     }
+
     console.warn(`⛔ All keys exhausted for [${modelName}] — trying next model...`);
     await delay(5000);
   }
+
   throw new Error('QUOTA_EXHAUSTED');
 };
 
 console.log(`✅ Groq config loaded — ${API_KEYS.length} API key(s) available`);
+
+module.exports = { getGroq, rotateKey, runWithFallback };
 
 module.exports = { getGroq, rotateKey, runWithFallback };
